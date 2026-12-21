@@ -8,6 +8,11 @@ folder="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$folder"
 service=/etc/systemd/system/kitchen-display.service
 autostart="$HOME/.config/autostart/kitchen-display.desktop"
+# The Pi's desktop won't start with no keyboard or mouse plugged in, unless this is set.
+no_keyboard=WLR_LIBINPUT_NO_DEVICES=1
+# With no mouse, the desktop draws its own pointer over the page, so give it an invisible one.
+pointer="$HOME/.local/share/icons/kitchen-display"
+pointer_setting="$HOME/.config/labwc/environment.d/kitchen-display.env"
 
 step() { printf '\n==> %s\n' "$1"; }
 stop() { printf '\nStopped: %s\n' "$1" >&2; exit 1; }
@@ -21,7 +26,9 @@ if [ "${1:-}" = --remove ]; then
   sudo systemctl disable --now kitchen-display.service || true
   sudo rm -f "$service"
   sudo systemctl daemon-reload
-  rm -f "$autostart"
+  rm -f "$autostart" "$pointer_setting"
+  rm -rf "$pointer"
+  sudo sed -i "/^$no_keyboard\$/d" /etc/environment
   echo "Done. Your settings and this folder are still here. Restart the Pi to close the display."
   exit 0
 fi
@@ -97,6 +104,19 @@ Type=Application
 Name=Kitchen display
 Exec="$folder/scripts/kiosk.sh"
 ENTRY
+if ! grep -qxF "$no_keyboard" /etc/environment 2>/dev/null; then
+  printf '\n%s\n' "$no_keyboard" | sudo tee -a /etc/environment >/dev/null
+fi
+mkdir -p "$pointer/cursors" "$(dirname "$pointer_setting")"
+{
+  # A pointer file holding one image: 24 by 24 dots, all transparent.
+  printf 'Xcur\20\0\0\0\0\0\1\0\1\0\0\0'
+  printf '\2\0\375\377\30\0\0\0\34\0\0\0'
+  printf '\44\0\0\0\2\0\375\377\30\0\0\0\1\0\0\0\30\0\0\0\30\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'
+  head -c 2304 /dev/zero
+} > "$pointer/cursors/default"
+cp "$pointer/cursors/default" "$pointer/cursors/left_ptr" # the older name for the same pointer
+echo "XCURSOR_THEME=kitchen-display" > "$pointer_setting"
 sudo raspi-config nonint do_boot_behaviour B4 # go straight to the desktop, without a login
 sudo raspi-config nonint do_blanking 1        # don't blank the screen when nobody touches it
 
