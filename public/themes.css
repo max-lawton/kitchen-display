@@ -1,0 +1,30 @@
+/* To add a theme, copy a block, rename it, and set "theme" in config.json. */
+[data-theme="day"] {
+  --grout: #b7c6bd;        /* lines between panels */
+  --tile: #f4f7f1;         /* panel background */
+  --ink: #15302a;          /* main text */
+  --muted: #50675e;        /* secondary text */
+  --line: #d3ddd4;         /* rules inside panels */
+  --feature: #17493c;      /* the clock's tile */
+  --feature-ink: #f7f5e4;
+  --feature-muted: #b4cfc0;
+  --tomato: #c43d27;
+  --mustard: #b97a00;
+  --leaf: #2f7d4f;
+  --blue: #2a6a99;
+}
+
+[data-theme="night"] {
+  --grout: #060f0c;
+  --tile: #11211c;
+  --ink: #edf1e5;
+  --muted: #9bb2a6;
+  --line: #263b34;
+  --feature: #1b3c32;
+  --feature-ink: #f6dc97;
+  --feature-muted: #a9c4b6;
+  --tomato: #ff8a70;
+  --mustard: #f0bd4a;
+  --leaf: #74c892;
+  --blue: #7ebbe8;
+}

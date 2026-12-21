@@ -1,0 +1,93 @@
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("/fonts/figtree/files/figtree-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 900;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+/* 1rem is 24px on a 1080p screen and scales with the screen, so it reads from across a kitchen. */
+html { font-size: calc(min(1.25vw, 2.222vh) * var(--text-size, 1)); }
+
+body {
+  --display-font: "Bricolage Grotesque", system-ui, sans-serif;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--grout);
+  color: var(--ink);
+  font: 500 1rem/1.3 "Figtree", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: none;
+}
+
+#screen {
+  --gap: 4px;
+  display: grid;
+  gap: var(--gap);
+  padding: var(--gap);
+  height: 100%;
+}
+.column { display: grid; gap: var(--gap); min-height: 0; min-width: 0; }
+
+.panel {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--tile);
+}
+.panel-body { height: 100%; padding: 1.25rem 1.4rem; overflow: hidden; }
+.panel.full-bleed .panel-body { padding: 0; }
+.panel.feature { background: var(--feature); color: var(--feature-ink); }
+
+.tag {
+  position: absolute;
+  z-index: 1;
+  right: .5rem;
+  bottom: .4rem;
+  padding: .1rem .45rem;
+  border-radius: 4px;
+  background: var(--tile);
+  color: var(--muted);
+  font-size: .6rem;
+}
+
+.message { color: var(--muted); max-width: 26em; }
+.screen-message { place-self: center; font-size: 1.4rem; text-align: center; color: var(--ink); }
+
+#notice {
+  position: fixed;
+  z-index: 2;
+  left: 50%;
+  bottom: 1.2rem;
+  transform: translateX(-50%);
+  max-width: 80vw;
+  padding: .6rem 1.1rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--tile);
+}
+#notice[hidden] { display: none; }
+
+/* Shown for a minute when another phone needs the QR code. */
+#code {
+  position: fixed;
+  z-index: 5; /* above #dim, so it stays bright enough to scan */
+  right: 1.5rem;
+  bottom: 1.5rem;
+  height: 13rem;
+  padding: 1rem 1.6rem 1rem 1rem;
+  border-radius: 6px;
+  background: var(--tile);
+  box-shadow: 0 0 0 4px var(--grout), 0 1rem 3rem rgb(0 0 0 / .4);
+}
+#code[hidden] { display: none; }
+#code .remote-qr { max-width: none; }
+
+/* Dims the picture for the brightness setting, and covers it completely while asleep. */
+#dim { position: fixed; z-index: 4; inset: 0; background: #000; opacity: 0; transition: opacity .6s; pointer-events: none; }

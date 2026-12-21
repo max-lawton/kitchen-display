@@ -1,0 +1,89 @@
+{
+  "port": 3000,
+  "locale": "en-US",
+  "hour12": true,
+  "theme": "day",
+  "brightness": 100,
+  "textSize": 1,
+  "screenOff": { "from": "23:00", "to": "06:00" },
+  "activeView": "dashboard",
+  "views": {
+    "dashboard": {
+      "columns": [
+        {
+          "width": 5,
+          "widgets": [
+            { "widget": "clock", "size": 5 },
+            { "widget": "weather", "size": 12 },
+            { "widget": "remote", "size": 3 }
+          ]
+        },
+        {
+          "width": 9,
+          "widgets": [
+            { "widget": "calendar", "size": 1 }
+          ]
+        },
+        {
+          "width": 6,
+          "widgets": [
+            { "widget": "photos", "size": 10 },
+            { "widget": "news", "size": 10 }
+          ]
+        }
+      ]
+    },
+    "calendar": {
+      "columns": [
+        {
+          "width": 2,
+          "widgets": [
+            { "widget": "clock", "size": 2 },
+            { "widget": "weather", "size": 3 }
+          ]
+        },
+        {
+          "width": 5,
+          "widgets": [
+            { "widget": "calendar", "size": 1 }
+          ]
+        }
+      ]
+    },
+    "photos": {
+      "columns": [
+        {
+          "width": 1,
+          "widgets": [
+            { "widget": "photos", "size": 1 }
+          ]
+        }
+      ]
+    }
+  },
+  "widgets": {
+    "clock": {},
+    "calendar": {
+      "refreshMinutes": 10,
+      "daysAhead": 7,
+      "calendars": [
+        { "link": "GOOGLE_CALENDAR_1", "name": "", "color": "leaf" }
+      ]
+    },
+    "news": {
+      "refreshMinutes": 20,
+      "secondsPerPage": 20,
+      "feeds": [
+        { "name": "WBUR", "url": "https://www.wbur.org/feed" },
+        { "name": "Boston.com", "url": "https://www.boston.com/feed/" },
+        { "name": "NPR", "url": "https://feeds.npr.org/1001/rss.xml" },
+        { "name": "New York Times", "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml" },
+        { "name": "Universal Hub", "url": "https://www.universalhub.com/rss.xml" },
+        { "name": "BBC", "url": "https://feeds.bbci.co.uk/news/world/rss.xml" },
+        { "name": "Ars Technica", "url": "https://feeds.arstechnica.com/arstechnica/index" }
+      ]
+    },
+    "weather": { "refreshMinutes": 20, "location": "Winthrop, Massachusetts", "units": "fahrenheit", "days": 5 },
+    "photos": { "refreshMinutes": 30, "secondsPerPhoto": 20, "shuffle": true, "maxPhotos": 100 }
+  }
+}

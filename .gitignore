@@ -1,0 +1,15 @@
+node_modules/
+# The Pi's own copy of Node
+.node/
+.node.new/
+.env
+# Calendar files
+*.ics
+# Saved copies of calendar data and photos
+cache/
+# The phone remote's access code
+.remote-code
+.DS_Store
+# Your own photos stay on this machine
+photos/*
+!photos/.gitkeep

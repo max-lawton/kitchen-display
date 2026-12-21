@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kitchen</title>
+  <meta name="theme-color" content="#f4f7f1">
+  <!-- Lets "Add to Home Screen" on an iPhone open this like an app. -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kitchen">
+  <link rel="apple-touch-icon" href="/remote-icon.png">
+  <link rel="icon" href="/remote-icon.png">
+  <link rel="stylesheet" href="/themes.css">
+  <link rel="stylesheet" href="/remote.css">
+  <script type="module" src="/js/remote.js"></script>
+</head>
+<body>
+  <form id="login" hidden>
+    <h1>Kitchen remote</h1>
+    <label for="code">Scan the QR code on the display with your phone's camera. If you already have the access code, you can enter it here.</label>
+    <input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="9" placeholder="ABCD-2345" required>
+    <button class="main">Connect</button>
+    <p id="login-error" role="alert"></p>
+  </form>
+
+  <main id="remote" hidden>
+    <header>
+      <h1>Kitchen</h1>
+      <button id="sleep"></button>
+    </header>
+
+    <ul id="problems" hidden></ul>
+
+    <section aria-labelledby="screen-title">
+      <h2 id="screen-title">On screen</h2>
+      <div id="views" class="choices" role="group" aria-label="View"></div>
+      <div id="map" role="group" aria-label="Widgets on the display"></div>
+      <p id="hint">Tap a widget to move or resize it.</p>
+      <div id="editor" hidden>
+        <div class="editor-top">
+          <h3 id="editor-name"></h3>
+          <button id="hide">Hide</button>
+        </div>
+        <div class="editor-grid">
+          <div class="pad" role="group" aria-label="Move">
+            <button data-move="up" aria-label="Move up"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+            <button data-move="left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+            <button data-move="right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button data-move="down" aria-label="Move down"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+          </div>
+          <div class="sizes" role="group" aria-label="Resize">
+            <button data-resize="taller">Taller</button>
+            <button data-resize="shorter">Shorter</button>
+            <button data-resize="wider">Wider</button>
+            <button data-resize="narrower">Narrower</button>
+          </div>
+        </div>
+      </div>
+      <div id="hidden-widgets" class="choices" role="group" aria-label="Show a widget"></div>
+    </section>
+
+    <section id="photos" aria-labelledby="photos-title">
+      <h2 id="photos-title">Photos</h2>
+      <div class="row">
+        <button id="previous-photo">Previous</button>
+        <button id="pause-photos"></button>
+        <button id="next-photo">Next</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="look-title">
+      <h2 id="look-title">Look</h2>
+      <div id="themes" class="choices" role="group" aria-label="Theme"></div>
+      <label class="slider" for="brightness">Brightness <output id="brightness-value"></output></label>
+      <input id="brightness" type="range" min="20" max="100" step="5">
+      <div class="stepper" role="group" aria-label="Text size">
+        <span>Text size <output id="text-value"></output></span>
+        <button id="text-smaller" aria-label="Smaller text">A</button>
+        <button id="text-bigger" aria-label="Bigger text">A</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="more-title">
+      <h2 id="more-title">Display</h2>
+      <div class="row">
+        <button id="refresh">Refresh everything</button>
+        <button id="show-code">Add a phone</button>
+      </div>
+    </section>
+  </main>
+
+  <p id="toast" role="status"></p>
+</body>
+</html>

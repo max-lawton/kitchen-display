@@ -1,0 +1,8 @@
+.clock { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.clock-time {
+  font: 700 min(29cqw, 56cqh)/.9 var(--display-font);
+  letter-spacing: -.03em;
+  white-space: nowrap;
+}
+.clock-period { margin-left: .25em; font-size: .3em; font-weight: 600; letter-spacing: 0; color: var(--feature-muted); }
+.clock-date { margin-top: .5em; font-size: min(6.6cqw, 13cqh); color: var(--feature-muted); white-space: nowrap; }
