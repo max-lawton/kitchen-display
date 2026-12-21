@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gets the latest version from GitHub. On the Pi, it also restarts the display.
-#   ./update              keeps the settings changed on this computer or from the phone
-#   ./update --settings   uses the settings from GitHub instead
+#   ./update.sh              keeps the settings changed on this computer or from the phone
+#   ./update.sh --settings   uses the settings from GitHub instead
 set -euo pipefail
 
 stop() { printf '\nStopped: %s\n' "$1" >&2; exit 1; }
@@ -23,7 +23,7 @@ main() {
   git rev-parse '@{upstream}' >/dev/null 2>&1 || stop "this branch isn't connected to GitHub. Try: git branch --set-upstream-to=origin/main"
 
   echo "Checking GitHub..."
-  git fetch --quiet || access_help
+  get_latest || access_help
 
   # Never overwrite code that was changed here. Settings are handled below.
   local changed
@@ -79,10 +79,21 @@ $changed"
   local packages=no
   if [ ! -e node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
     packages=yes
-    npm ci --omit=dev --no-audit --no-fund || stop "the packages didn't install. Check the internet connection, then run ./update again"
+    npm ci --omit=dev --no-audit --no-fund || stop "the packages didn't install. Check the internet connection, then run ./update.sh again"
     touch node_modules/.package-lock.json
   fi
   if [ "$before" != "$after" ] || [ "$packages" = yes ]; then ./run.sh; fi
+}
+
+# A public project can be read by anyone, without a key. Otherwise use this computer's own access.
+get_latest() {
+  local address
+  address="$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#')"
+  case "$address" in
+    https://github.com/*)
+      GIT_TERMINAL_PROMPT=0 git fetch --quiet "$address" '+refs/heads/*:refs/remotes/origin/*' 2>/dev/null && return ;;
+  esac
+  git fetch --quiet
 }
 
 put_back() {
@@ -101,11 +112,11 @@ access_help() {
     printf '\nCould not reach the project on GitHub. If the internet is working, this computer needs permission:\n'
     if [ -z "$key" ]; then
       printf '  1. Make a key for this computer: ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519\n'
-      printf '  2. Run ./update again. It will show you the key and where to add it.\n'
+      printf '  2. Run ./update.sh again. It will show you the key and where to add it.\n'
     else
       printf '  1. Open %s and choose "Add deploy key".\n' "$page"
       printf '  2. Paste this key, and leave "Allow write access" off:\n\n%s\n\n' "$key"
-      printf '  3. Run ./update again.\n'
+      printf '  3. Run ./update.sh again.\n'
     fi
   } >&2
   exit 1

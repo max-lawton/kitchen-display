@@ -37,19 +37,19 @@ You need a Pi running an up-to-date **Raspberry Pi OS with desktop** (not Lite).
 From then on, the Pi opens the display at every boot, reopens it if it crashes, and turns the screen off overnight.
 
 - **After changing `.env` on the Pi:** run `./run.sh` there.
-- **To get the latest version from GitHub:** run `./update` on the Pi (see below).
+- **To get the latest version from GitHub:** run `./update.sh` on the Pi (see below).
 - **If the display doesn't open:** run `journalctl -u kitchen-display -n 30` on the Pi to see the server's messages.
 - **To stop it starting by itself:** run `./install.sh --remove`.
 
 ## Update from GitHub
 
 ```
-./update
+./update.sh
 ```
 
-This downloads the latest version. On the Pi it also restarts the display. Settings you changed on that computer or from the phone are kept, and so are your links in `.env`. To use the settings from GitHub instead, run `./update --settings`.
+This downloads the latest version. On the Pi it also restarts the display. Settings you changed on that computer or from the phone are kept, and so are your links in `.env`. To use the settings from GitHub instead, run `./update.sh --settings`.
 
-Because the repository is private, the Pi needs permission the first time. `./update` shows you how: you make a key on the Pi and add it to the repository on GitHub as a read-only deploy key.
+If the repository is private, the Pi needs permission the first time. `./update.sh` shows you how: you make a key on the Pi and add it to the repository on GitHub as a read-only deploy key.
 
 ## Use the phone remote
 
@@ -137,7 +137,7 @@ widgets/         one folder per widget: calendar, news, weather, clock, photos, 
 public/          display and remote pages
 install.sh       sets up the Raspberry Pi
 run.sh           runs it on your computer, or restarts it on the Pi
-update           gets the latest version from GitHub
+update.sh        gets the latest version from GitHub
 photos/          slideshow images, used when there are no Google Photos albums
 scripts/         keeps the display open on the Pi
 ```
