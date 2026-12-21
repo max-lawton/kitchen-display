@@ -33,7 +33,7 @@ fi
 
 step "Installing the browser and network tools"
 sudo apt-get update
-sudo apt-get install -y chromium curl xz-utils avahi-daemon libnss-mdns wlopm
+sudo apt-get install -y git chromium curl xz-utils avahi-daemon libnss-mdns wlopm
 
 step "Installing Node, which runs the server"
 # Raspberry Pi OS's own version is too old, so keep the official one in this folder.
