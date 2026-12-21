@@ -1,8 +1,8 @@
 // Downloads for widgets. Errors never include the address, because some addresses are private links.
-export async function download(url, { what, timeoutSeconds = 30 }) {
+export async function download(url, { what, timeoutSeconds = 30, ...options }) {
   let res;
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(timeoutSeconds * 1000) });
+    res = await fetch(url, { ...options, signal: AbortSignal.timeout(timeoutSeconds * 1000) });
   } catch (err) {
     if (err.name === 'TimeoutError') throw new Error(`${what} took too long to answer`);
     if (err.code === 'ERR_INVALID_URL' || err.cause?.code === 'ERR_INVALID_URL') throw new Error(`${what} is not a valid link`);

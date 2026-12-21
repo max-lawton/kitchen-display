@@ -84,6 +84,6 @@
       ]
     },
     "weather": { "refreshMinutes": 20, "location": "Winthrop, Massachusetts", "units": "fahrenheit", "days": 5 },
-    "photos": { "refreshMinutes": 30, "secondsPerPhoto": 20, "shuffle": true, "maxPhotos": 100 }
+    "photos": { "refreshMinutes": 30, "secondsPerPhoto": 20, "shuffle": true, "maxPhotos": 500 }
   }
 }

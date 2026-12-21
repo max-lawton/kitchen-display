@@ -13,11 +13,16 @@ export async function openWidgets(dir, { env, cacheDir, onChange }) {
     loaders.set(entry.name, fs.existsSync(file) ? (await import(pathToFileURL(file))).default : null);
   }
 
+  const settings = []; // [widget name, its settings.js] for the phone
+  for (const name of loaders.keys()) {
+    const file = path.join(dir, name, 'settings.js');
+    if (fs.existsSync(file)) settings.push([name, (await import(pathToFileURL(file))).default]);
+  }
+
   const results = {}; // widget name -> { data, error, updatedAt }
   const running = new Map(); // widget name -> { key, timer }
 
   async function refresh(name, job) {
-    const previous = results[name];
     let next;
     try {
       const data = await loaders.get(name).load({
@@ -25,14 +30,23 @@ export async function openWidgets(dir, { env, cacheDir, onChange }) {
         config: job.config,
         env,
         cacheFolder: path.join(cacheDir, name), // for files the widget wants to keep
+        // For slow loads: show what is ready so far.
+        publish(partial) {
+          if (running.get(name) !== job) return;
+          results[name] = { data: partial, error: null, updatedAt: Date.now() };
+          save(name, results[name]);
+          onChange();
+        },
       });
       next = { data, error: null, updatedAt: Date.now() };
     } catch (err) {
+      const previous = results[name];
       console.error(`${name}: ${err.message}`);
       // Keep showing the last good data when a refresh fails.
       next = { data: previous?.data ?? null, error: err.message, updatedAt: previous?.updatedAt ?? null };
     }
     if (running.get(name) !== job) return; // the settings changed while this was loading
+    const previous = results[name];
     results[name] = next;
     if (!next.error) save(name, next);
     const delay = refreshDelay(job.settings);
@@ -94,7 +108,7 @@ export async function openWidgets(dir, { env, cacheDir, onChange }) {
     }
   }
 
-  return { names: [...loaders.keys()], results, sync, refreshAll };
+  return { names: [...loaders.keys()], settings, results, sync, refreshAll };
 }
 
 function refreshDelay(settings) {

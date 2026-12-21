@@ -82,15 +82,20 @@ The colors are `tomato`, `mustard`, `leaf` and `blue`.
 2. Open it, choose Share, then create a link. It starts with `https://photos.app.goo.gl/`.
 3. Paste it after `GOOGLE_PHOTOS_ALBUM=` in `.env`.
 
-Photos you add to the album appear within 30 minutes. Keep the album under about 300 photos, because the display can't see past that. It shows the 100 added most recently; change `maxPhotos` in `config.json` for more.
+To show more albums, add a line for each: `GOOGLE_PHOTOS_ALBUM_2=`, `GOOGLE_PHOTOS_ALBUM_3=` and so on. Their photos play as one slideshow. If one link stops working, the other albums keep updating and the phone remote says which link it is.
+
+Photos you add to an album appear within 30 minutes. `maxPhotos` in `config.json` is how many photos the display keeps from each album. If an album has more than that:
+
+- With `shuffle` on, a fifth of them are the photos added most recently. The rest are picked from the whole album, and some are swapped every day until every photo has had a turn.
+- With `shuffle` off, you get the photos added most recently.
 
 ## Set your city, news and photos
 
-These are under `widgets` in `config.json`, and changes show up as soon as you save.
+The easiest way is the **Settings** section of the phone remote, where you can also add a news site by typing its address. The same settings are under `widgets` in `config.json`, and changes show up as soon as you save.
 
 - **Weather:** set `location` to your city and its full state or country name, such as `"Boston, Massachusetts"`. `units` is `fahrenheit` or `celsius`, and `days` is the length of the forecast.
 - **News:** each entry in `feeds` has a `name` to show and the `url` of an RSS feed. Many news sites have one. The feeds take turns, starting with the top story from the first. The panel moves on to the next headlines every `secondsPerPage` seconds.
-- **Photos:** `shuffle` is `true` for a random order or `false` for the album's order.
+- **Photos:** `shuffle` is `true` for a random order, where every photo shows once before any repeats, or `false` to go through the albums in order.
 
 If something here is wrong, the phone remote says what.
 
@@ -122,7 +127,7 @@ widgets/         one folder per widget: calendar, news, weather, clock, photos, 
 public/          display and remote pages
 install.sh       sets up the Raspberry Pi
 run.sh           runs it on your computer, or restarts it on the Pi
-photos/          slideshow images, used when there is no Google Photos album
+photos/          slideshow images, used when there are no Google Photos albums
 scripts/         keeps the display open on the Pi
 ```
 
@@ -146,14 +151,15 @@ If an edit breaks `config.json`, the display keeps the last working settings and
 | `widgets` | Settings for each widget, such as `location`, `feeds` or `secondsPerPhoto` |
 | `port` | The server's port; restart the server after changing it |
 
-To use pictures without Google Photos, leave `GOOGLE_PHOTOS_ALBUM` empty, put JPG, PNG or WebP files in `photos/`, and restart the server.
+To use pictures without Google Photos, leave the `GOOGLE_PHOTOS_ALBUM` lines empty, put JPG, PNG or WebP files in `photos/`, and restart the server.
 
 ## Adding a widget
 
 1. Make a folder in `widgets/`, for example `widgets/notes/`.
 2. Add `widget.js`, which draws the widget, and `widget.css` for its styles. `widgets/news/` is a short example to copy.
 3. If it needs data, add `server.js` with a `load()` function. It runs on the server, so it can use keys from `.env`.
-4. Restart the server, then add `{ "widget": "notes", "size": 1 }` to a column in `config.json`.
+4. To make its settings changeable from the phone, add `settings.js`. `widgets/photos/settings.js` is a short example, and `server/settings.js` lists the kinds of fields.
+5. Restart the server, then add `{ "widget": "notes", "size": 1 }` to a column in `config.json`.
 
 ## Widgets
 
@@ -162,7 +168,7 @@ To use pictures without Google Photos, leave `GOOGLE_PHOTOS_ALBUM` empty, put JP
 | Calendar | Google Calendar's private iCal link | The link goes in `.env` |
 | News | RSS feeds you choose | No |
 | Weather | Open-Meteo | No |
-| Photos | Google Photos shared album | The link goes in `.env` |
+| Photos | Google Photos shared albums | The links go in `.env` |
 | Clock + QR code | Built in | No |
 
 ## Phone remote
@@ -172,12 +178,14 @@ To use pictures without Google Photos, leave `GOOGLE_PHOTOS_ALBUM` empty, put JP
 - Skip or pause photos
 - Change the theme and brightness
 - Change the text size
+- Change settings: city, news sites, photo timing and shuffle, calendar names and colors, and when the screen turns off at night
 - Sleep the screen (on the Pi it turns off; on other computers the page goes black)
 - Refresh the display
 
 ## Design choices
 
 - **The calendar is read-only.** The iCal link is much simpler than a Google login, but you can't add events from the remote, and changes may take a while to appear.
-- **Google Photos uses a shared album link.** Google's official Photos API can't read your existing albums, so the server reads the album's public web page. Google could change that page at any time. If that happens, the photos already saved keep showing, and the code to fix is in `widgets/photos/google.js`.
+- **Google Photos uses shared album links.** Google's official Photos API can't read your existing albums, so the server reads the album's public web page. Google could change that page at any time. If that happens, the photos already saved keep showing, and the code to fix is in `widgets/photos/google.js`.
+- **Private links stay off the phone.** The remote can't show or change what is in `.env`, because anyone who scans the QR code can open it.
 - **The QR code is the key.** It contains an access code, so other devices on the Wi-Fi can't control the display without it. Anyone who can see the screen can scan it.
 - **Home network only.** The remote doesn't work away from home.

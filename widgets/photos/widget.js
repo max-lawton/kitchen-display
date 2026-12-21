@@ -1,6 +1,7 @@
 import { el } from '/js/dom.js';
+import { createDeck } from './deck.js';
 
-let position = 0; // kept between redraws so the slideshow doesn't restart
+const deck = createDeck(window.localStorage); // kept between redraws so the slideshow doesn't restart
 const shows = new Set(); // slideshows on screen, for the phone's buttons
 
 export default {
@@ -9,12 +10,12 @@ export default {
 
   onLive(live, before) {
     const steps = live.photoStep - before.photoStep;
-    if (steps) position += steps;
+    if (steps) deck.step(steps);
     if (steps || live.photosPaused !== before.photosPaused) shows.forEach((show) => show(live.photosPaused, steps !== 0));
   },
 
   render(body, { data, settings, live }) {
-    const photos = settings.shuffle ? shuffled(data.photos) : data.photos;
+    deck.update(data.photos, Boolean(settings.shuffle));
     const frame = el('div', 'photos');
     body.replaceChildren(frame);
     let stopped = false;
@@ -24,8 +25,8 @@ export default {
 
     const planNext = () => {
       clearTimeout(timer);
-      if (paused || photos.length < 2) return;
-      timer = setTimeout(() => { position += 1; show(); }, Math.max(settings.secondsPerPhoto ?? 20, 3) * 1000);
+      if (paused || deck.size() < 2) return;
+      timer = setTimeout(() => { deck.step(1); show(); }, Math.max(settings.secondsPerPhoto ?? 20, 3) * 1000);
     };
 
     async function show(tries = 0) {
@@ -34,17 +35,17 @@ export default {
       const outdated = () => stopped || mine !== turn;
       const image = el('img');
       image.alt = '';
-      image.src = photos[((position % photos.length) + photos.length) % photos.length];
+      image.src = deck.current();
       try {
         await image.decode();
       } catch {
         // Skip a picture that won't open, unless none of them do.
         if (outdated()) return;
-        if (tries + 1 >= photos.length) {
+        if (tries + 1 >= deck.size()) {
           body.replaceChildren(el('p', 'message', "None of the photos could be opened."));
           return;
         }
-        position += 1;
+        deck.step(1);
         return show(tries + 1);
       }
       if (outdated()) return;
@@ -78,13 +79,4 @@ function slide(image, frame) {
   backdrop.className = 'photo-backdrop';
   image.className = 'photo-whole';
   return el('div', 'photo', backdrop, image);
-}
-
-function shuffled(list) {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 }

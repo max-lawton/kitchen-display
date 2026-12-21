@@ -12,11 +12,13 @@ const between = (value, low, high) => {
   return Math.min(high, Math.max(low, value));
 };
 
-export function createActions({ configStore, widgets, live }) {
+export function createActions({ configStore, widgets, live, settings }) {
   const change = (edit) => configStore.update(edit);
   const changeView = (edit) => change((config) => edit(config.views[config.activeView]));
 
   return {
+    ...settings.actions,
+
     view: ({ value }) => change((config) => {
       if (!Object.hasOwn(config.views, value)) throw new RemoteError('That view no longer exists.');
       config.activeView = value;

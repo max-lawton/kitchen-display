@@ -11,14 +11,14 @@ let events = null;
 
 // --- Talking to the display ---
 
-async function send(action, options = {}) {
+async function send(action, options = {}, { seconds = 6 } = {}) {
   let answer;
   try {
     const res = await fetch('/api/remote', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Remote-Code': code },
       body: JSON.stringify({ action, ...options }),
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(seconds * 1000),
     });
     answer = await res.json();
     if (res.status === 401) return askForCode(answer.error);
@@ -120,6 +120,8 @@ function draw() {
 
   drawMap(config.views[config.activeView]);
 
+  drawSettings();
+
   if (!draggingBrightness) showBrightness(config.brightness);
   $('text-value').textContent = `${Math.round(config.textSize * 100)}%`;
   $('text-smaller').disabled = config.textSize <= 0.7;
@@ -198,6 +200,119 @@ function drawMap(view) {
   }));
 
   $('photos').hidden = !onScreen.includes('photos');
+}
+
+// --- Settings: the server describes them, so new widgets need no changes here ---
+
+const openGroups = new Set();
+let drawnSettings = '';
+
+function drawSettings({ force = false } = {}) {
+  const key = JSON.stringify(state.settings);
+  if (key === drawnSettings && !force) return;
+  // Don't pull a field away while someone is using it. It redraws when they leave it.
+  const inUse = $('settings').contains(document.activeElement) && document.activeElement.matches('input:not([type="checkbox"]), select');
+  if (inUse && !force) return;
+  drawnSettings = key;
+  $('settings').replaceChildren(...state.settings.map(({ group, title, fields }) => {
+    const details = el('details', '', el('summary', '', title), el('div', 'fields', ...fields.map((field) => drawField(group, field))));
+    details.open = openGroups.has(group);
+    details.ontoggle = () => (details.open ? openGroups.add(group) : openGroups.delete(group));
+    return details;
+  }));
+}
+$('settings').addEventListener('focusout', () => setTimeout(() => state?.config && drawSettings(), 50));
+
+function drawField(group, field) {
+  const { id, label: name, type, hint, value } = field;
+  const inputId = `setting-${group}-${id}`;
+  const title = el('label', '', name);
+  title.htmlFor = inputId;
+  // If the display says no, go back to showing what is really saved.
+  const save = async (next) => {
+    const saved = await send('setting', { group, id, value: next }, { seconds: 25 });
+    if (!saved) drawSettings({ force: true });
+    return saved;
+  };
+
+  if (type === 'list') return drawList(group, field, title, inputId);
+
+  if (type === 'choice') {
+    const select = el('select', '', ...field.options.map(([option, text]) => {
+      const node = el('option', '', text);
+      node.selected = option === value;
+      return node;
+    }));
+    select.id = inputId;
+    select.onchange = () => {
+      save(field.options[select.selectedIndex][0]);
+      select.blur();
+    };
+    return el('div', 'field', title, select);
+  }
+
+  const input = el('input');
+  input.id = inputId;
+  if (type === 'toggle') {
+    input.type = 'checkbox';
+    input.checked = value;
+    input.onchange = () => save(input.checked);
+    return el('div', 'field', title, input);
+  }
+  input.value = value;
+  if (type === 'time') {
+    input.type = 'time';
+    input.onchange = () => input.value && save(input.value);
+    return el('div', 'field', title, input);
+  }
+
+  input.autocomplete = 'off';
+  input.enterKeyHint = 'done';
+  const button = el('button', '', 'Save');
+  const form = el('form', 'with-button', input, button);
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (await busy(button, 'Saving…', () => send('setting', { group, id, value: input.value }, { seconds: 25 }))) {
+      input.blur();
+      toast('Saved.');
+    }
+  };
+  return el('div', 'field wide', title, form, hint && el('small', '', hint));
+}
+
+function drawList(group, { id, items, hint }, title, inputId) {
+  const row = (text, index, action) => ({ onclick: () => send(action, { group, id, index, name: text }) });
+  const rows = items.map((text, index) => {
+    const up = Object.assign(el('button', '', 'Up'), row(text, index, 'moveUpInList'), { disabled: index === 0 });
+    const remove = Object.assign(el('button', '', 'Remove'), row(text, index, 'removeFromList'));
+    up.setAttribute('aria-label', `Move ${text} up`);
+    remove.setAttribute('aria-label', `Remove ${text}`);
+    return el('li', '', el('span', '', text), up, remove);
+  });
+  const input = Object.assign(el('input'), { id: inputId, placeholder: hint, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, inputMode: 'url', enterKeyHint: 'done' });
+  const button = el('button', '', 'Add');
+  const form = el('form', 'with-button', input, button);
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (await busy(button, 'Checking…', () => send('addToList', { group, id, value: input.value }, { seconds: 45 }))) {
+      input.value = '';
+      input.blur();
+      toast('Added.');
+    }
+  };
+  return el('div', 'field wide', title, el('ul', 'rows', ...rows), form);
+}
+
+async function busy(button, text, work) {
+  const before = button.textContent;
+  button.disabled = true;
+  button.textContent = text;
+  try {
+    return await work();
+  } finally {
+    button.disabled = false;
+    button.textContent = before;
+  }
 }
 
 // --- Buttons ---

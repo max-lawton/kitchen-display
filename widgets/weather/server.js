@@ -3,8 +3,8 @@ import { download } from '../../server/fetch.js';
 
 const places = new Map(); // place name -> what the search found, so it is only looked up once
 
-/** Finds "Boston, Massachusetts". The part after the comma picks between places with the same name. */
-async function findPlace(location) {
+/** Finds a place such as "Boston, Massachusetts". The part after the comma picks between places with the same name. */
+export async function findPlace(location) {
   if (places.has(location)) return places.get(location);
   const [city, ...rest] = String(location ?? '').split(',').map((part) => part.trim()).filter(Boolean);
   if (!city) throw new Error('add a "location" for the weather in config.json, such as "Boston, Massachusetts"');

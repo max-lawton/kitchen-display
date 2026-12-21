@@ -15,15 +15,46 @@ const decode = (text) => text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, name)
 // Some feeds encode twice and leave tags such as <em> in titles.
 const clean = (title) => decode(decode(String(title?.['#text'] ?? title ?? ''))).replace(/<\/?[a-z][^>]*>/gi, '').replace(/\s+/g, ' ').trim();
 
-async function readFeed({ name, url }) {
-  const res = await download(url, { what: `The news feed "${name}"` });
+/** Returns the feed's own name and its items, or no items when the text isn't a feed. */
+function parseFeed(text) {
   let feed;
   try {
-    feed = parser.parse(await res.text());
+    feed = parser.parse(text);
   } catch {
     feed = {};
   }
-  const items = list(feed.rss?.channel?.item ?? feed.feed?.entry ?? feed['rdf:RDF']?.item);
+  return {
+    title: clean(feed.rss?.channel?.title ?? feed.feed?.title ?? feed['rdf:RDF']?.channel?.title),
+    items: list(feed.rss?.channel?.item ?? feed.feed?.entry ?? feed['rdf:RDF']?.item),
+  };
+}
+
+/** Finds the feed for an address typed on the phone, such as "theverge.com" or a feed's own link. */
+export async function findFeed(text) {
+  const address = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+  if (!URL.canParse(address) || !new URL(address).hostname.includes('.')) throw new Error('type a website, such as theverge.com');
+  const page = await download(address, { what: 'That site', timeoutSeconds: 10 });
+  const html = await page.text();
+  const isFeed = (found) => found.items.length > 0;
+  const named = (found, url) => ({ name: (found.title || new URL(url).hostname.replace(/^www\./, '')).slice(0, 40), url });
+
+  const direct = parseFeed(html);
+  if (isFeed(direct)) return named(direct, page.url);
+  // Sites point to their feeds with a <link> tag.
+  const links = (html.match(/<link\b[^>]*>/gi) ?? []).filter((tag) => /application\/(rss|atom)\+xml/i.test(tag));
+  for (const tag of links.slice(0, 3)) {
+    const href = /\bhref\s*=\s*["']?([^"'\s>]+)/i.exec(tag)?.[1];
+    if (!href || !URL.canParse(decode(href), page.url)) continue;
+    const url = new URL(decode(href), page.url).href;
+    const found = await download(url, { what: 'That feed', timeoutSeconds: 10 }).then((res) => res.text()).then(parseFeed).catch(() => null);
+    if (found && isFeed(found)) return named(found, url);
+  }
+  throw new Error("couldn't find a news feed there. Try searching the web for the site's name and \"RSS\"");
+}
+
+async function readFeed({ name, url }) {
+  const res = await download(url, { what: `The news feed "${name}"` });
+  const { items } = parseFeed(await res.text());
   if (!items.length) throw new Error(`The news feed "${name}" has no headlines. Check that its address is an RSS feed`);
   return items.map((item) => ({ title: clean(item.title), source: name })).filter((item) => item.title);
 }

@@ -6,6 +6,7 @@ import { findRemote } from './address.js';
 import { openConfig, themeNames } from './config.js';
 import { RemoteError, createActions, newLive } from './remote.js';
 import { openScreen } from './screen.js';
+import { createSettings } from './settings.js';
 import { openWidgets } from './widgets.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,6 +32,7 @@ const widgets = await openWidgets(at('widgets'), {
   cacheDir: at('cache'),
   onChange: broadcast,
 });
+const settings = createSettings({ configStore, widgetSettings: widgets.settings });
 let remote = await findRemote(port, access.code, { checkName: false });
 widgets.sync(configStore.config);
 
@@ -69,6 +71,7 @@ const phoneState = () => ({
     activeView: configStore.config.activeView,
     views: configStore.config.views,
   },
+  settings: configStore.config ? settings.describe() : [],
   themes: themeNames(),
   widgetNames: widgets.names,
   live,
@@ -125,12 +128,12 @@ app.get('/remote', (_req, res) => res.sendFile(at('public', 'remote.html')));
 app.get('/api/remote/check', access.requireCode, (_req, res) => res.json({ ok: true }));
 app.get('/api/remote/events', access.requireCode, liveUpdates(phones, phoneState));
 
-const actions = createActions({ configStore, widgets, live });
-app.post('/api/remote', access.requireCode, express.json({ limit: '10kb' }), (req, res) => {
+const actions = createActions({ configStore, widgets, live, settings });
+app.post('/api/remote', access.requireCode, express.json({ limit: '10kb' }), async (req, res) => {
   const { action, ...options } = req.body ?? {};
   if (!Object.hasOwn(actions, action)) return res.status(400).json({ error: "The display doesn't know that button." });
   try {
-    actions[action](options);
+    await actions[action](options);
   } catch (err) {
     if (err instanceof RemoteError) return res.status(409).json({ error: err.message });
     console.error(err);
@@ -142,7 +145,7 @@ app.post('/api/remote', access.requireCode, express.json({ limit: '10kb' }), (re
 });
 
 // Each widget's server-side code stays private; the rest of its folder is for the display.
-app.use('/widgets', (req, res, next) => (/\/(server|google|sample)\.js$/i.test(decodeURIComponent(req.path)) ? res.sendStatus(404) : next()));
+app.use('/widgets', (req, res, next) => (/\/(server|settings|google|sample)\.js$/i.test(decodeURIComponent(req.path)) ? res.sendStatus(404) : next()));
 app.use('/widgets', express.static(at('widgets')));
 app.use('/fonts', express.static(at('node_modules', '@fontsource-variable'), { maxAge: '30d' }));
 app.use(express.static(at('public'), { index: false, extensions: false }));
